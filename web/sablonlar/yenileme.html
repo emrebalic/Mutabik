@@ -1,0 +1,18 @@
+{% extends "_taban.html" %}
+{% block baslik %}Yenileme{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>{{ f.tedarikci }}: yenileme</h1><p>Sözleşme uzatılsın mı, hangi şartlarla? Geçmiş performans, önerilen madde ve karar.</p></div><a class="dugme cerceve" href="/tedarikci/{{ kod }}">Tedarikçi sayfası</a></div>
+{% if not a %}<section class="bolum"><h2>Öneri için veri yetersiz</h2><p style="margin-top:8px">En az 6 aylık geçmiş gerekir, bu tedarikçi için {{ ay_sayisi }} ay var.</p></section>{% else %}
+<dl class="sayilar">
+  {{ m.sayi("Hedefin altındaki ay", a.hedef_alti_ay_sayisi ~ "/" ~ a.ay_sayisi, "birleşik SLA", true) }}{{ m.sayi("Son ay SLA", gecmis[-1].sla, "hedef " ~ a.sla_hedef|yuzde, true) }}
+  {{ m.sayi("Kanıtsız faturalanan", a.kanitsiz_toplam_saat ~ " saat", a.kanitsiz_ay_sayisi ~ " ayda") }}{{ m.sayi("Kanıtsız tutar", a.kanitsiz_toplam_tl|tl, "KDV hariç") }}
+</dl>
+{% call m.bolum("performans", "Geçmiş performans", "Son " ~ a.ay_sayisi ~ " ayın birleşik SLA oranı. Rakamlar kayıtlardan kodla hesaplandı.", none, "Performans") %}<div class="kart dolgu">{{ m.sla_grafik(grafik) }}</div>{% endcall %}
+{% call m.bolum("madde", "Önerilen sözleşme maddesi", "Yapay zekânın taslağı. Hukuk birimi onayı olmadan kullanılamaz.", none, "Önerilen madde", m.durum({"metin": "Yapay zekâ taslağı" if o.llm else "Şablon taslak", "ton": "yz"})) %}
+<div class="kart dolgu yigin"><h3>{{ o.madde_basligi }}</h3><p style="white-space:pre-line;max-width:760px">{{ o.madde_metni }}</p></div>
+<div class="ikili bitisik" style="margin-top:12px"><div class="kart dolgu"><h3>Hedef nasıl değişiyor</h3><p style="margin-top:6px">{{ o.hedef_revizyonu }}</p></div><div class="kart dolgu"><h3>Neden</h3><p style="margin-top:6px">{{ o.gerekce }}</p></div></div>{% endcall %}
+{% call m.bolum("karar", "Yenileme kararı", "Kararı Satın Alma verir: " ~ satinalma.ad ~ ".", none, "Karar", m.durum({"metin": "Karar verildi", "ton": "ok"}) if d.yenileme_karari else m.durum({"metin": "Karar bekliyor", "ton": "uyari"})) %}<div class="kart dolgu yigin">
+{% if d.yenileme_karari %}<h3>{{ d.yenileme_karari.karar }}</h3><p class="t-14 grafit">{{ d.yenileme_karari.zaman }}, {{ d.yenileme_karari.not_ }}</p>{% if satinalma_mi %}<form method="post" action="/yenileme/{{ kod }}/karar"><button class="dugme cerceve" name="karar" value="geri">Kararı geri al</button></form>{% endif %}
+{% else %}<form method="post" action="/yenileme/{{ kod }}/karar">{% for x in kararlar %}<label class="secim"><input type="radio" name="karar" value="{{ loop.index0 }}"{{ " checked" if loop.first }}{{ " disabled" if not satinalma_mi }}><span>{{ x }}{% if loop.first %} <span class="grafit">(önerilen)</span>{% endif %}</span></label>{% endfor %}<button class="dugme dolu" style="margin-top:12px"{{ " disabled" if not satinalma_mi }}>Kararı kaydet</button></form>
+{% if not satinalma_mi %}<p class="t-14 grafit">Denemek için sol alttan kullanıcıyı {{ satinalma.ad }} yapın.</p>{% endif %}{% endif %}</div>{% endcall %}{% endif %}
+{% endblock %}

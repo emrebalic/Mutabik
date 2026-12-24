@@ -1,0 +1,9 @@
+{% extends "_taban.html" %}
+{% block baslik %}Tedarikçiler{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>Tedarikçiler</h1><p>{{ satirlar|length }} tedarikçi. {{ donem }} döneminde {{ farkli }} faturada fark, {{ ihlal }} tedarikçide SLA ihlali var.</p></div></div>
+<div class="kart kaydir" style="margin-top:32px"><table class="t-ted"><thead><tr><th>Tedarikçi</th><th>Temsilci</th><th>SLA</th><th class="sag">Fark</th><th>Sözleşme bitişi</th><th>Durum</th><th></th></tr></thead><tbody>
+{% for x in satirlar %}{% set sla = x.s.sla.birlesik_oran if x.s.sla else none %}<tr data-git="/tedarikci/{{ x.kod }}"><td class="ad"><a href="/tedarikci/{{ x.kod }}">{{ x.f.tedarikci }}</a><small>{{ x.f.hizmet }}, {{ x.proje }}</small></td><td>{{ x.temsilci.ad }}<small>{{ x.temsilci.eposta }}</small></td><td>{% if sla is not none %}<span class="durum {{ 'kritik' if sla < x.sla_hedef else 'ok' }}">{{ sla|yuzde }}</span><small style="margin-top:4px">hedef {{ x.sla_hedef|yuzde }}</small>{% else %}<span class="grafit">yok</span>{% endif %}</td><td class="sag ad">{{ x.s.fark_net|tl if x.s.fark_net > 0 else "yok" }}</td><td class="tekparca">{{ x.s.sure.bitis|tarih if x.s.sure }}</td><td class="tekparca">{{ m.durum(x.durum) }}</td>{{ m.git() }}</tr>{% endfor %}
+</tbody></table></div>
+<p class="not">SLA (hizmet seviyesi anlaşması), sözleşmede söz verilen yanıt ve çözüm süreleridir. Oran, bu süreleri tutturan kayıtların payıdır; hedefin altında kalırsa sözleşmedeki indirim uygulanır.</p>
+{% endblock %}

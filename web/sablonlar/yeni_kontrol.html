@@ -1,0 +1,15 @@
+{% extends "_taban.html" %}
+{% block baslik %}Yeni kontrol{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>Yeni kontrol</h1><p>Var olan bir faturaya belge ekleyin ve kontrolü baştan çalıştırın.</p></div></div>
+{% call m.bolum("ekle", "Belge ekle", "Faturayı seçin, belgeyi bırakın, kontrolü çalıştırın.") %}
+<form method="post" action="/yeni-kontrol/{{ kod }}" enctype="multipart/form-data" class="kart dolgu yigin">
+<label>1. Fatura<select onchange="location.href='/yeni-kontrol/' + this.value">{% for k, x in FATURALAR.items() %}<option value="{{ k }}"{{ " selected" if k == kod }}>{{ x.tedarikci }}, {{ x.fatura_no }}</option>{% endfor %}</select></label>
+<div><p class="t-14" style="font-weight:500;margin-bottom:6px">2. Belge</p><label class="dosya-alani">Belge seçin veya buraya bırakın<br><span class="t-14 grafit">PDF, PNG veya JPG, en fazla 20 MB</span><input class="gizli" type="file" id="dosyalar" name="dosyalar" multiple accept=".pdf,.png,.jpg,.jpeg"{{ " disabled" if not yetkili }}></label></div>
+<div id="turler" class="yigin" hidden></div>
+<button class="dugme dolu" data-bekle="Yapay zekâ belgeleri okuyor…"{{ " disabled" if not yetkili }}>3. Kontrolü çalıştır</button>
+<p class="t-14 grafit">Bu faturadaki sorular ve onaylar sıfırlanır, yüklenen belgeler saklanır.{% if not yetkili %} Kontrolü Muhasebe veya Satın Alma başlatır ({{ yetkililer }}).{% endif %}</p>
+<script type="application/json" id="tur-verisi">{{ {"turler": turler, "ipuclari": ipuclari}|tojson }}</script></form>{% endcall %}
+{% call m.bolum("ozet", "Son kontrolün sonucu", f.tedarikci ~ ", " ~ f.fatura_no, none, "Sonuç", '<a class="dugme cerceve" href="/fatura/'|safe ~ kod ~ '">Faturada incele</a>'|safe) %}<div class="kart dolgu"><ul class="liste">{% for ad, metin in ozet %}<li><span style="flex:0 0 110px;font-weight:500">{{ ad }}</span><span style="text-align:left;flex:1;max-width:none">{{ metin }}</span></li>{% endfor %}<li class="toplam"><span>{{ "Fazla faturalanan, KDV dahil" if s.fark_net > 0 else "Fark" }}</span><span class="tekparca">{{ s.fark_brut|tl if s.fark_net > 0 else "yok" }}</span></li></ul></div>{% endcall %}
+{% call m.bolum("belgeler", "Bu faturanın belgeleri", "Satıra tıklayınca orijinali açılır.", belgeler|length, "Belgeler") %}{{ m.belgeler(kod, belgeler|sirali) }}{% endcall %}
+{% endblock %}

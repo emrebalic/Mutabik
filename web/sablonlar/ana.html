@@ -1,0 +1,36 @@
+{% extends "_taban.html" %}
+{% block baslik %}Genel bakış{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>Genel bakış</h1><p>{{ donem }} döneminin {{ FATURALAR|length }} hizmet faturası ödemeden önce sözleşme, hizmet kabulü ve SLA kayıtlarıyla karşılaştırıldı.</p></div></div>
+<dl class="sayilar">
+  {{ m.sayi("Kontrol edilen fatura", FATURALAR|length, farkli ~ " tanesinde fark var") }}
+  {{ m.sayi("Bulunan fark", fark|tl, "net, ödenmeden yakalandı") }}
+  {{ m.sayi("Sizi bekleyen iş", akis.benim|length, akis.baskasinda|length ~ " iş başkasında") }}
+  {{ m.sayi("En yakın son tarih", akis.kalan_gun ~ " gün" if akis.kalan_gun is not none else "Yok", "fesih bildirimi" if akis.kalan_gun is not none else "acil tarih yok", akis.kalan_gun is not none) }}
+</dl>
+{% call m.bolum("isler", "Sizi bekleyen işler", "Sıradan başlayın. Her satır doğrudan işin yapılacağı yere götürür.", akis.benim|length, "Sizi bekleyenler") %}
+<div class="kart">
+{% for x in akis.benim %}<a class="is" href="{{ x.adres }}"><span class="sira-no">{{ loop.index }}</span><div><b>{{ FATURALAR[x.kod].tedarikci }}: {{ x.metin }}</b><p>{{ x.neden }}</p></div><span class="dugme {{ 'dolu' if loop.first else 'cerceve' }}">Aç</span></a>
+{% else %}<p style="padding:20px">Sizi bekleyen iş yok.</p>{% endfor %}
+</div>
+{% if akis.baskasinda %}<p class="not">Başkasını bekleyenler: {% for x in akis.baskasinda %}{{ FATURALAR[x.kod].tedarikci }} ({{ x.kisiler() }}){{ ", " if not loop.last }}{% endfor %}.</p>{% endif %}
+{% endcall %}
+{% call m.bolum("farklar", "Bulunan farklar", "Faturada sözleşmeye uymayan kalemler, büyükten küçüğe.", riskler|length, "Farklar") %}
+<div class="kart kaydir"><table><thead><tr><th>Tedarikçi</th><th>Bulgu</th><th>Dayandığı kayıt</th><th class="sag">Fark</th><th></th></tr></thead><tbody>
+{% for r in riskler %}{% set adres = ("/fatura/" if r.tutar is not none else "/sozlesme/") ~ r.kod %}
+<tr data-git="{{ adres }}"><td class="ad"><a href="{{ adres }}">{{ r.ted }}</a></td><td><span class="durum {{ r.ton }}">{{ r.baslik }}</span></td><td class="grafit">{{ r.kaynak }}</td><td class="sag ad">{{ r.tutar|tl if r.tutar else "" }}</td>{{ m.git() }}</tr>{% endfor %}
+</tbody></table></div>{% endcall %}
+{% call m.bolum("tarihler", "Fesih bildirimi tarihleri", "Bu günler kaçarsa sözleşme aynı şartlarla kendiliğinden uzar.", tarihler|length, "Tarihler") %}
+<div class="kart kaydir"><table><thead><tr><th>Tedarikçi</th><th>Kalan</th><th>Son gün</th><th>Kaçarsa</th><th></th></tr></thead><tbody>
+{% for t in tarihler %}<tr data-git="/sozlesme/{{ t.kod }}"><td class="ad"><a href="/sozlesme/{{ t.kod }}">{{ t.ted }}</a></td><td><span class="durum {{ t.ton }}">{{ t.k.kalan_gun }} gün</span></td><td>{{ t.k.son_bildirim|uzun_tarih }}</td><td class="grafit">{{ t.k.otomatik_yenileme_ay ~ " ay uzar, yaklaşık " ~ t.uzama|tl if t.k.otomatik_yenileme_ay else "Uzamaz" }}</td>{{ m.git() }}</tr>{% endfor %}
+</tbody></table></div>{% endcall %}
+{% call m.bolum("yukumlulukler", "Yükümlülükler", "Sözleşmelerde kimin ne yapması gerektiği.", yukumlulukler|length) %}
+<div class="kart kaydir"><table><thead><tr><th>Sözleşme</th><th>Kim</th><th>Ne yapmalı</th><th class="sag">Madde</th></tr></thead><tbody>
+{% for y in yukumlulukler %}<tr data-git="/sozlesme/{{ y.kod }}"><td class="ad"><a href="/sozlesme/{{ y.kod }}">{{ y.ted }}</a></td><td>{{ y.kim }}</td><td>{{ y.ne }}</td><td class="sag">{{ y.kaynak }}</td></tr>{% endfor %}
+</tbody></table></div>{% endcall %}
+{% call m.bolum("belgeler", "Okunan belgeler", "Yapay zekânın okuduğu belgeler. Tedarikçiye tıklayınca adları, belgeye tıklayınca kendisi açılır.", belgeler.values()|map("length")|sum, "Belgeler") %}
+<div class="kart">{% for kod, liste in belgeler.items() %}
+<details class="ac acilan"><summary><b>{{ FATURALAR[kod].tedarikci }}</b><span class="grafit">{{ liste|length }} belge</span>{{ m.ok() }}</summary>
+<ul>{% for i, b in liste|sirali %}<li><a href="/belge/{{ kod }}/{{ i }}"><span>{{ b.ad }}</span><span class="grafit">{{ b.ozet }}</span><span class="git" aria-hidden="true">&rarr;</span></a></li>{% endfor %}</ul></details>{% endfor %}
+</div>{% endcall %}
+{% endblock %}

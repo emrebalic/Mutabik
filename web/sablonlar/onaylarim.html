@@ -1,0 +1,10 @@
+{% extends "_taban.html" %}
+{% block baslik %}Size gelen sorular{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>{% if not kartlar %}Bekleyen soru yok{% else %}Cevabınızı bekleyen {{ kartlar|length }} soru var{% endif %}</h1><p>Muhasebe, kanıtı eksik kalemler için size soruyor. Cevabınızla hesap kendiliğinden güncellenir.</p></div></div>
+{% for x in kartlar %}{% call m.bolum("soru-" ~ loop.index, x.f.tedarikci, x.f.hizmet ~ ", " ~ x.donem ~ ", " ~ x.f.fatura_no) %}
+<div class="ikili bitisik"><div class="kart dolgu"><h3 style="margin-bottom:12px">Durum</h3><ul class="liste"><li><span>{{ x.k[0] }}</span><span class="t-20" style="font-weight:600">{{ x.k[1] }}</span></li><li><span>{{ x.k[2] }}</span><span class="t-20" style="font-weight:600">{{ x.k[3] }}</span></li><li><span>Kaynak</span><span>{{ x.kaynak }}</span></li></ul></div>
+<form method="post" action="/onay/{{ x.kod }}/{{ x.m.id }}" class="kart dolgu yigin"><h3>Soru</h3><p>{{ x.m.soru }}</p><label>Not (isteğe bağlı)<input type="text" name="not" maxlength="300" placeholder="Örn. ek iş için e-posta onayı verdim"></label>
+{% for e, karar in x.secenek %}<button class="dugme cerceve tam" name="karar" value="{{ karar }}" data-bekle="Hesap güncelleniyor…">{{ e }}</button>{% endfor %}</form></div>{% endcall %}{% endfor %}
+{% if cevaplanan %}{% call m.bolum("cevaplanan", "Cevapladıklarınız", "", cevaplanan|length) %}<div class="kart kaydir"><table><thead><tr><th>Fatura</th><th>Cevabınız</th><th>Sonuç</th><th class="sag">Kalan fark</th></tr></thead><tbody>{% for x in cevaplanan %}<tr><td class="ad">{{ x.f.tedarikci }}<small>{{ x.f.fatura_no }}</small></td><td>{{ x.m.cevap }}</td><td>{{ x.m.sonuc }}</td><td class="sag ad">{{ x.s.fark_net|tl }}</td></tr>{% endfor %}</tbody></table></div>{% endcall %}{% endif %}
+{% endblock %}

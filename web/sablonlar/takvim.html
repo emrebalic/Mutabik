@@ -1,0 +1,8 @@
+{% extends "_taban.html" %}
+{% block baslik %}Takvim{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>{{ t.ad }}</h1><p>Fesih bildirimi, ödeme vadesi ve yükümlülük tarihleri.</p></div><div class="dugmeler"><a class="dugme cerceve" href="/takvim?ay={{ t.onceki }}">&larr; Önceki ay</a><a class="dugme cerceve" href="/takvim?ay={{ t.sonraki }}">Sonraki ay &rarr;</a></div></div>
+<div class="takvim-bolumu">{% call m.bolum("ay", "Ay görünümü", "Kırmızı: kaçarsa sözleşme uzar. Turuncu: 90 gün içinde. Gri: ödeme ve diğer tarihler.", none, "Ay") %}
+<div class="kart takvim">{% for g in t.gun_adlari %}<div class="gun-adi">{{ g }}</div>{% endfor %}{% for x in t.gunler %}<div class="{{ 'disari' if x.disari }}">{{ x.g.day }}{% for o in x.olaylar %}<span class="durum {{ o.ton }}">{{ o.baslik }}</span>{% endfor %}</div>{% endfor %}</div>{% endcall %}</div>
+{% call m.bolum("ajanda", "Ajanda", "Aynı tarihler, sırayla.", t.olaylar|length) %}<div class="kart kaydir"><table><thead><tr><th>Tarih</th><th>Olay</th><th>Proje</th></tr></thead><tbody>{% for o in t.olaylar %}<tr><td class="tekparca">{{ o.tarih|uzun_tarih }}</td><td><span class="durum {{ o.ton }}">{{ o.baslik }}</span></td><td class="grafit">{{ o.proje }}</td></tr>{% else %}<tr><td colspan="3">Bu ay etkinlik yok.</td></tr>{% endfor %}</tbody></table></div>{% endcall %}
+{% endblock %}

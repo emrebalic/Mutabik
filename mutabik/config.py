@@ -12,9 +12,11 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 CACHE_DIR = DATA_DIR / "cache"
-STATE_DIR = DATA_DIR / "state"
 
 load_dotenv(ROOT / ".env")
+
+# Demo durumu. Denemelerde gerçek demo durumuna dokunmamak için başka bir klasör verilebilir.
+STATE_DIR = Path(os.getenv("MUTABIK_DURUM_KLASORU") or DATA_DIR / "state")
 
 
 def _env(name: str, default: str = "") -> str:

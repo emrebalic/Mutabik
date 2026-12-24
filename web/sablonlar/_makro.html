@@ -1,0 +1,59 @@
+{% macro ok() %}<svg class="caret" viewBox="0 0 8 8" aria-hidden="true"><path d="M1 2.500l3 3 3-3"/></svg>{% endmacro %}
+
+{% macro durum(d) %}<span class="durum {{ d.ton }}">{{ d.metin }}</span>{% endmacro %}
+
+{% macro gun(k, ton) %}<span class="{{ 'kritik-yazi' if ton == 'kritik' }} tekparca">{{ k.kalan_gun ~ " gün" if k.kalan_gun >= 0 else "geçti" }}</span>{% endmacro %}
+
+{% macro git() %}<td class="sag"><span class="git" aria-hidden="true">&rarr;</span></td>{% endmacro %}
+
+{% macro sayi(ad, deger, alt="", kritik=false) %}
+<div><dt>{{ ad }}</dt><dd{% if kritik %} class="kritik-yazi"{% endif %}>{{ deger }}{% if alt %}<small>{{ alt }}</small>{% endif %}</dd></div>
+{% endmacro %}
+
+{# Bölüm: üst çizgi, koyu başlık, tek cümle açıklama. data-bolum sayfa çubuğundaki bağlantıyı üretir. #}
+{% macro bolum(id, ad, aciklama="", sayi=none, kisa=none, yan="") %}
+<section class="bolum" id="{{ id }}" data-bolum="{{ kisa or ad }}">
+  <header><div><h2>{{ ad }}{% if sayi is not none %} <span>{{ sayi }}</span>{% endif %}</h2>{% if aciklama %}<p>{{ aciklama }}</p>{% endif %}</div>{{ yan }}</header>
+  {{ caller() }}
+</section>
+{% endmacro %}
+
+{% macro sekmeler(liste, etiket, tablo=none) %}
+{# liste: (ad, sayı, bölüm kimliği) ya da tablo verilmişse (ad, sayı, süzgeç) #}
+<div class="sekmeler" role="tablist" aria-label="{{ etiket }}"{% if tablo %} data-tablo="{{ tablo }}"{% endif %}>
+{% for ad, sayi, hedef in liste %}
+<button type="button" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" {{ 'data-suz' if tablo else 'data-sekme' }}="{{ hedef }}">{{ ad }}{% if sayi is not none %}<sup>{{ sayi }}</sup>{% endif %}</button>
+{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro belgeler(kod, liste) %}
+<div class="kart kaydir"><table>
+<thead><tr><th>Belge</th><th>Tür</th><th>Dosya</th><th><span class="gizli">Aç</span></th></tr></thead>
+<tbody>
+{% for i, b in liste %}
+<tr data-git="/belge/{{ kod }}/{{ i }}"><td><a class="ad" href="/belge/{{ kod }}/{{ i }}">{{ b.ad }}</a></td><td>{{ b.tur_adi }}{% if b.yuklenen %} <span class="chip">yüklendi</span>{% endif %}</td><td class="grafit">{{ b.ozet }}</td>{{ git() }}</tr>
+{% endfor %}
+</tbody></table></div>
+{% endmacro %}
+
+{% macro sla_grafik(g) %}
+<svg class="grafik" viewBox="0 0 {{ g.g }} {{ g.b }}" role="img" aria-label="Aylık birleşik SLA: {% for n in g.noktalar %}{{ n.ay }} {{ n.oran }}{{ ', ' if not loop.last }}{% endfor %}. Hedef {{ g.hedef }}.">
+<line x1="40" x2="{{ g.g - 40 }}" y1="{{ g.hedef_y }}" y2="{{ g.hedef_y }}"/>
+<polyline points="{{ g.yol }}"/>
+{% for n in g.noktalar %}
+<g{% if loop.last %} class="son"{% endif %}><circle cx="{{ n.x }}" cy="{{ n.y }}" r="3"/><text class="deger" x="{{ n.x }}" y="{{ n.y + 26 if not loop.first else n.y - 12 }}"{% if loop.last %} dy="8"{% endif %}>{{ n.oran }}</text><text x="{{ n.x }}" y="{{ g.b - 6 }}">{{ n.ay }}</text></g>
+{% endfor %}
+<text class="hedef" x="{{ g.g - 128 }}" y="{{ g.hedef_y - 10 }}">Hedef {{ g.hedef }}</text>
+</svg>
+{% endmacro %}
+
+{% macro cakisma(c, son) %}
+<div class="ikili bitisik">
+{% for t in c.detay.taraflar %}
+{% set gecerli = t.kaynak == c.detay.get("gecerli_kaynak") %}
+<div class="kart dolgu"><p>{{ durum({"metin": "Geçerli", "ton": "ok"}) if gecerli else durum({"metin": "Geçersiz", "ton": "notr"}) }}</p><p class="t-20{{ '' if gecerli else ' ustu' }}" style="font-weight:600;margin-top:10px">{{ t.deger }} önce bildirim</p><p class="t-14 grafit">{{ t.kaynak }}</p></div>
+{% endfor %}
+</div>
+<p class="not">{{ c.aciklama }}{% if son %} Son gün: {{ son|uzun_tarih }}.{% endif %}</p>
+{% endmacro %}

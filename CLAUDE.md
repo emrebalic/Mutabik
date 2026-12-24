@@ -14,7 +14,7 @@ Mutabık, dış kaynak hizmet faturalarını ödemeden önce sözleşmeye, hizme
 ## Teknik tercihler
 
 - Python 3.11+, paket yönetimi `uv`
-- Arayüz: Streamlit (`app/`). Tasarım kuralları `docs/SPEC.md` §7'dedir: sade Linear tarzı, tablolar, mor yalnızca yapay zekâ çıktıları için, **emoji yok**.
+- Arayüz: FastAPI + Jinja (`web/`), düz CSS ve küçük JS; Node yok. Tasarım kuralları `docs/SPEC.md` §7'dedir: krem zemin, 4 px köşe, sabit sol akış menüsü ve sayfa çubuğu, her bölümde koyu başlık + tek cümle açıklama, renkli durum etiketleri, siyah düğme yalnızca sıradaki iş için, gölge ve renk geçişi yok, **emoji yok**. `app/` eski Streamlit arayüzüdür, yeni özellik eklenmez.
 - Veri modelleri: Pydantic v2; kalıcı veri: JSON (`data/state/`, sürümlü)
 - Testler: pytest. `tests/test_acceptance.py`'deki beklenen değerler `docs/SPEC.md` §6'dan gelir ve **her zaman geçmelidir.**
 - LLM sağlayıcısı ortam değişkeniyle seçilir (`LLM_PROVIDER=anthropic` veya `eachlabs`). Tüm LLM çağrıları `mutabik/llm/client.py` üzerinden geçer.
