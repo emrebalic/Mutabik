@@ -1,0 +1,15 @@
+{% extends "_taban.html" %}
+{% block baslik %}{{ adimlar[adim][0] ~ " adımı" if adim else "Faturalar" }}{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>{% if adim %}{{ {"kontrol": "1. Kontrol", "soru": "2. Soru", "karar": "3. Karar", "tamam": "4. Tamam"}[adim] }}{% else %}Faturalar{% endif %}</h1><p>{% if adim %}{{ adimlar[adim][1] }}{% else %}{{ donem }} döneminin {{ FATURALAR|length }} faturası, bulundukları adıma göre. Toplam {{ fark|tl }} net fark var.{% endif %}</p></div>
+{% if adim %}<a class="dugme cerceve" href="/faturalar">Bütün faturalar</a>{% else %}<a class="dugme cerceve" href="#yeni">Belge ekle</a>{% endif %}</div>
+{% for x in gruplar %}
+{% call m.bolum(x.kod, {"kontrol": "Onay bekleyen alanlar", "soru": "Cevap bekleyen sorular", "karar": "Karar bekleyen faturalar", "tamam": "Tamamlanan faturalar"}[x.kod], "" if adim else x.aciklama, x.satirlar|length, x.ad) %}
+<div class="kart kaydir"><table class="t-fatura"><colgroup><col style="width:21%"><col style="width:28%"><col style="width:13%"><col style="width:12%"><col style="width:26%"></colgroup>
+<thead><tr><th>Tedarikçi</th><th>Bulgular</th><th class="sag">Faturalanan</th><th class="sag">Fark</th><th>Sıradaki iş</th></tr></thead><tbody>
+{% for y in x.satirlar %}<tr data-git="/fatura/{{ y.kod }}"><td class="ad"><a href="/fatura/{{ y.kod }}">{{ y.f.tedarikci }}</a><small>{{ y.f.fatura_no }}</small></td><td>{{ y.bulgu }}</td><td class="sag">{{ y.s.faturalanan_net|tl }}</td><td class="sag ad">{{ y.s.fark_net|tl if y.s.fark_net > 0 else "yok" }}</td><td>{% if y.karar %}{{ m.durum({"metin": "Karar verildi", "ton": "ok"}) }}<small style="margin-top:4px">{{ y.karar.not_ or "Muhasebe" }}, {{ y.karar.zaman.split()[0] }}</small>{% else %}<b style="font-weight:500">{{ y.is.metin }}</b> <span class="git" aria-hidden="true">&rarr;</span><small>{{ "Sıra sizde" if kisi.kod in y.is.kimde else "Sıra: " ~ y.is.kisiler() }}</small>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% endcall %}
+{% else %}<section class="bolum"><h2>Bu adımda fatura yok</h2></section>{% endfor %}
+{% if not adim %}{% call m.bolum("yeni", "Belge ekleyip yeniden kontrol edin", "Sonradan gelen bir ek protokol ya da saha fişi varsa faturaya ekleyin. Yapay zekâ okur, kod faturayı baştan hesaplar.", none, "Belge ekle") %}
+<a class="dugme cerceve" href="/yeni-kontrol">Yeni kontrol başlat</a>{% endcall %}{% endif %}
+{% endblock %}

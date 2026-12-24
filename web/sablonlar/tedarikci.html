@@ -1,0 +1,22 @@
+{% extends "_taban.html" %}
+{% block baslik %}{{ f.tedarikci }}{% endblock %}
+{% block icerik %}
+{% set k = s.kritik %}
+<div class="bas"><div><h1>{{ f.tedarikci }}</h1><p>{{ f.tedarikci_unvan }}. {{ f.hizmet }}, {{ PROJELER[f.proje].ad }}.</p></div>
+<div class="dugmeler"><a class="dugme cerceve" href="/fatura/{{ kod }}">{{ donem_adi(vaka) }} faturası</a><a class="dugme cerceve" href="/sozlesme/{{ kod }}">Sözleşme</a></div></div>
+<dl class="sayilar">
+  {{ m.sayi(donem_adi(vaka) ~ " faturası", s.faturalanan_net|tl, "KDV hariç") }}
+  {{ m.sayi("Fark", s.fark_net|tl if s.fark_net > 0 else "Yok", "ödenmeden yakalandı" if s.fark_net > 0 else "sözleşmeyle uyumlu") }}
+  {{ m.sayi("Birleşik SLA", s.sla.birlesik_oran|yuzde if olcutler else "Yok", "hedef " ~ vaka.sla_kurallari[0].hedef_oran|yuzde if olcutler else "SLA maddesi yok", olcutler and olcutler[-1].alti) }}
+  {% if k %}{{ m.sayi("Fesih bildirimine", k.kalan_gun ~ " gün", "son gün " ~ k.son_bildirim|tarih, ton == "kritik") }}{% endif %}
+</dl>
+{% call m.bolum("bulgular", "Bulgular", donem_adi(vaka) ~ " faturasında bulunan farklar.", bulgular|length) %}
+{% if bulgular %}<div class="kart kaydir"><table><thead><tr><th>Bulgu</th><th>Açıklama</th><th class="sag">Tutar</th></tr></thead><tbody>{% for x in bulgular %}<tr><td><span class="durum {{ x.ton }}">{{ x.baslik }}</span></td><td>{{ x.b.aciklama }}</td><td class="sag ad">{{ x.b.tutar_net|tl if x.b.tutar_net }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="kart dolgu"><p>Fark yok. Fatura sözleşmeyle uyumlu.</p></div>{% endif %}{% endcall %}
+{% if olcutler %}{% call m.bolum("sla", "Hizmet performansı (SLA)", "Sözleşmede söz verilen sürelerin ne kadarı tuttu. Destek kayıtlarındaki saatlerden hesaplanır.", none, "Performans") %}
+<div class="kart kaydir"><table><thead><tr><th>Ölçüt</th><th>Sözleşme hedefi</th><th class="sag">Tutan kayıt</th><th class="sag">{{ donem_adi(vaka) }}</th></tr></thead><tbody>{% for x in olcutler %}<tr><td>{{ x.ad }}</td><td>{{ x.hedef }}</td><td class="sag">{{ x.tutan }}</td><td class="sag ad">{% if x.alti %}<span class="durum kritik">{{ x.oran }}</span>{% else %}{{ x.oran }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if analiz %}<div class="kart dolgu"><h3 style="margin-bottom:16px">Son {{ analiz.ay_sayisi }} ayın {{ analiz.hedef_alti_ay_sayisi }} tanesi hedefin altında</h3>{{ m.sla_grafik(grafik) }}</div>{% endif %}{% endcall %}{% endif %}
+{% call m.bolum("yenileme", "Yenileme", "Sözleşme biterken masaya konacak madde önerisi.") %}<div class="kart dolgu">{% if analiz %}<p>Son {{ analiz.ay_sayisi }} ayda kanıtsız faturalanan {{ analiz.kanitsiz_toplam_saat }} saat, {{ analiz.kanitsiz_toplam_tl|tl }}. Bu sapmalardan yeni sözleşme için madde taslağı hazır; hukuk birimi onayı gerekir.</p><a class="dugme dolu" style="margin-top:16px" href="/yenileme/{{ kod }}">Yenileme önerisini aç</a>{% else %}<p>Öneri yok. Madde önerisi için en az 6 aylık geçmiş gerekir, bu tedarikçide {{ ay_sayisi }} ay var.</p>{% endif %}</div>{% endcall %}
+{% call m.bolum("yukumlulukler", "Yükümlülükler", "Sözleşmeye göre kim ne yapmalı.", vaka.yukumlulukler|length) %}<div class="kart kaydir"><table><thead><tr><th>Kim</th><th>Ne yapmalı</th><th class="sag">Madde</th></tr></thead><tbody>{% for y in vaka.yukumlulukler %}<tr><td class="ad">{{ y.kim }}</td><td>{{ y.ne }}</td><td class="sag">{{ y.kaynak|madde }}</td></tr>{% else %}<tr><td colspan="3">Süreli yükümlülük bulunmadı.</td></tr>{% endfor %}</tbody></table></div>{% endcall %}
+{% call m.bolum("kisiler", "Kişiler", "Tedarikçinin temsilcisi ve hizmeti alan iş sahibi.") %}<div class="ikili bitisik"><div class="kart dolgu"><p class="t-14 grafit">Tedarikçi temsilcisi</p><h3>{{ temsilci.ad }}</h3><p class="t-14">{{ temsilci.unvan }}<br>{{ temsilci.eposta }}<br>{{ temsilci.telefon }}</p></div><div class="kart dolgu"><p class="t-14 grafit">İş sahibi</p><h3>{{ sahip.ad }}</h3><p class="t-14">{{ sahip.unvan }}<br>Atlas Lojistik</p></div></div>{% endcall %}
+{% call m.bolum("belgeler", "Belgeler", "Satıra tıklayınca orijinali açılır.", belgeler|length) %}{{ m.belgeler(kod, belgeler|sirali) }}{% endcall %}
+{% endblock %}

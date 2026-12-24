@@ -24,7 +24,7 @@
 
 **[https://fountain-2026.onrender.com/](https://fountain-2026.onrender.com/)**
 
-Kurulum gerektirmez. Sayfa bir süredir açılmadıysa ilk yükleme biraz uzun sürebilir. Kullanıcıyı sağ üstteki menüden değiştirebilirsiniz. Aynı menüdeki **Demoyu sıfırla**, demoyu başlangıç durumuna döndürür.
+Kurulum gerektirmez. Sayfa bir süredir açılmadıysa ilk yükleme biraz uzun sürebilir. Kullanıcıyı sol alttaki menüden değiştirebilirsiniz. Aynı menüdeki **Demoyu sıfırla**, demoyu başlangıç durumuna döndürür.
 
 ## Ekran görüntüleri
 
@@ -54,10 +54,12 @@ Depoyu indirip uygulamayı başlatın:
 git clone https://github.com/emrebalic/fountain-2026.git
 cd fountain-2026
 uv sync
-uv run streamlit run app/streamlit_app.py
+uv run uvicorn web.uygulama:app
 ```
 
-Uygulama **http://localhost:8501** adresinde açılır. 8501 doluysa sona `--server.port 8502` ekleyin.
+Uygulama **http://localhost:8000** adresinde açılır. 8000 doluysa sona `--port 8010` ekleyin.
+
+Sunucuya kurarken (ör. Render) başlatma komutu: `uv run uvicorn web.uygulama:app --host 0.0.0.0 --port $PORT`
 
 ### API anahtarı (isteğe bağlı)
 
@@ -78,7 +80,7 @@ Sonra `.env` içindeki `EACHLABS_API_KEY` değerini girin. Diğer ayarlar:
 ## Demoda neler var
 
 - Açılışta beş tedarikçinin faturası hazır yüklenir: NetOrbit, Parlak Tesis, Kalkan Koruma (fiyat cetveli), Mavi Sofra ve Hızlı Ekip. Belgeleri `data/<vaka>/` altında gerçek PDF ve görsel dosyalardır. Belgeye tıklanınca orijinali açılır.
-- Kullanıcı sağ üstten veya adres çubuğundan seçilir:
+- Kullanıcı sol alttan veya adres çubuğundan seçilir:
   - `?k=AA` Ahmet Aksoy (Muhasebe)
   - `?k=KY` Kerem Yalçın (Satın Alma)
   - `?k=CE` Can Ersoy ve `?k=ZA` Zeynep Arslan (iş sahipleri)
@@ -86,9 +88,9 @@ Sonra `.env` içindeki `EACHLABS_API_KEY` değerini girin. Diğer ayarlar:
 
 ### Demo akışı (SPEC §9)
 
-1. **Genel bakış** (Ahmet Aksoy): 5 sözleşme, 35.685 TL net fark, en yakın son tarih 4 gün. Altında riskler, yaklaşan tarihler ve yükümlülükler.
+1. **Genel bakış** (Ahmet Aksoy): 5 sözleşme, 35.685 TL net fark, en yakın son tarih 4 gün. Altında sizi bekleyen işler, bulunan farklar ve tarihler.
 2. **NetOrbit faturası**: 26.910 TL fazla faturalanmış. Net tutar 22.425 TL: 15.000 TL kanıtsız 12 saat ve 7.425 TL SLA indirimi. Belgeye tıklanınca orijinal PDF ve o belgeden çıkarılan alanlar görünür.
-3. **Takip ajanı**: Parlak Tesis'te önce soru taslağı hazırlanır, sonra *Gönder*e basılır. Sağ üstten **Zeynep Arslan**'a geçilip tek dokunuşla onaylanır. Kalan fark 4.200 TL olur.
+3. **Takip ajanı**: Parlak Tesis'te önce soru taslağı hazırlanır, sonra *Gönder*e basılır. Sol alttan **Zeynep Arslan**'a geçilip tek dokunuşla onaylanır. Kalan fark 4.200 TL olur.
 4. **Kalkan Koruma**: Ek-1 Fiyat Cetveli'ne göre hafta sonu nöbeti cetvelin yanlış satırından faturalanmış: 6.300 TL.
 5. **Karar** (Ahmet Aksoy): *Düzeltme faturası iste*.
 6. **Kritik tarihler** (Kerem Yalçın):
@@ -112,7 +114,8 @@ uv run python scripts/warm_cache.py             # canlı LLM ile önbelleği dol
 | `mutabik/extract/` | Belge → JSON (kaynak + güven), Pydantic doğrulama |
 | `mutabik/llm/client.py` | each::labs (OpenAI uyumlu) istemcisi ve önbellek |
 | `mutabik/agent/` | Takip ajanı (tool use) ve araçları |
-| `app/` | Streamlit arayüzü |
+| `web/` | Web arayüzü (FastAPI, Jinja şablonları, CSS) |
+| `app/` | Eski Streamlit arayüzü |
 | `data/` | Demo belgeleri ve LLM önbelleği |
 
 ## Ekip çalışması

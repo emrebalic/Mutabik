@@ -1,0 +1,10 @@
+{% extends "_taban.html" %}
+{% block baslik %}{{ b.ad }}{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>{{ b.ad }}</h1><p>{{ f.tedarikci }}, {{ b.tur_adi }}. {{ b.ozet }}{% if b.yuklenen %}, kullanıcı yükledi{% endif %}.</p></div><div class="dugmeler"><a class="dugme cerceve" href="/fatura/{{ kod }}">Faturaya dön</a><a class="dugme cerceve" href="/dosya/{{ kod }}/{{ sira }}" target="_blank">Orijinali yeni sekmede aç</a><a class="dugme cerceve" href="/dosya/{{ kod }}/{{ sira }}?indir=1">İndir</a></div></div>
+<div class="ikili belge-duzen">
+{% call m.bolum("orijinal", "Orijinal belge", "Dosyanın kendisi.", none, "Belge") %}<div class="kart belge-sayfa" style="overflow:hidden">{% for n in range(sayfa_sayisi) %}<img src="/belge/{{ kod }}/{{ sira }}/sayfa/{{ n }}" alt="{{ b.ad }}, sayfa {{ n + 1 }}"{{ ' loading="lazy"'|safe if n }}>{% else %}<img src="/dosya/{{ kod }}/{{ sira }}" alt="{{ b.ad }}, orijinal belge">{% endfor %}</div>{% endcall %}
+{% call m.bolum("okunan", "Okunan değerler", "Yapay zekânın bu belgeden çıkardıkları.", toplam) %}<div class="kart dolgu"><ul class="liste">{% for x in satirlar %}<li><span>{{ x.ne }}<br><span class="grafit">{{ x.kaynak|madde }}, güven {{ "%.2f"|format(x.kayit.guven) }}</span></span><span style="font-weight:500">{% if x.belirsiz %}<span class="durum uyari">{{ x.deger }}</span>{% else %}{{ x.deger }}{% endif %}</span></li>{% else %}<li>Bu belgeden hesaba giren bir kayıt çıkarılmadı.</li>{% endfor %}</ul></div>{% if toplam > satirlar|length %}<p class="not">İlk {{ satirlar|length }} kayıt gösteriliyor.</p>{% endif %}{% endcall %}
+</div>
+{% call m.bolum("digerleri", "Aynı faturanın belgeleri", "", belgeler|length, "Diğer belgeler") %}{{ m.belgeler(kod, belgeler|sirali) }}{% endcall %}
+{% endblock %}

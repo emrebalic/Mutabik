@@ -48,7 +48,7 @@ Belgeler (PDF, taranmış görüntü)
    └──► Yenileme maddesi önerisi — LLM (geçmiş sapmalardan madde taslağı)
    │
    ▼
-[4] İnsan onayı — Streamlit, kişiye (role) göre ekranlar
+[4] İnsan onayı — web arayüzü, kişiye (role) göre ekranlar
 ```
 
 Bir vakanın tüm belgeleri modelin bağlamına sığar; RAG ve vektör veritabanı kullanılmaz (§10).
@@ -91,9 +91,12 @@ fountain-2026/
 │   │   └── summary.py             # bir vakanın tüm hesabı
 │   ├── explain.py, renewal.py
 │   └── agent/                     # takip ajanı ve araçları
-├── app/
-│   ├── streamlit_app.py           # gezinme, sol menü, üst çubuk
-│   └── ui/                        # sayfalar ve tasarım sistemi (h.py)
+├── web/
+│   ├── uygulama.py                # FastAPI rotaları ve işlemler (yetki burada)
+│   ├── gorunum.py, kayitlar.py    # motor sonuçları → sayfa verisi
+│   ├── sablonlar/                 # Jinja sayfaları
+│   └── statik/                    # stil.css, uygulama.js
+├── app/                           # eski Streamlit arayüzü
 └── tests/
 ```
 
@@ -256,26 +259,39 @@ Kasım 2026 dönemi, demo tarihi 28.11.2026.
 - Mavi Sofra: **420.250 TL**, fark yok. Hızlı Ekip: **60.680 TL**, fark yok, SLA %96
 - Her vakada belgelerden çıkarılan veri, `demo_data.py`'deki yapılandırılmış veriyle aynı sonucu verir.
 
-## 7. Arayüz (Streamlit)
+## 7. Arayüz (FastAPI + Jinja)
 
-**Tasarım:** Linear tabanlı, Stripe dokunuşlu sade arayüz. Beyaz zemin, köşelerden logodaki lacivert ve morun çok soluk tonlarıyla yumuşak geçiş; ana renk koyu lacivert;
-yapay zekâ çıktıları (açıklama, soru taslağı, madde önerisi) mor. Durum renkleri: kırmızı kritik (30 gün içinde son
-tarih, SLA ihlali), turuncu uyarı (faturada fark, inceleme gerekli, çakışma, 90 gün içinde son tarih), mavi beklemede
-(iş sahibi cevabı / insan onayı), yeşil onaylı / uyumlu. Inter fontu (yoksa sistem fontu), 6 px köşeler, ince gri çizgiler, sık satırlı tablolar, sağa hizalı
-eşit genişlikli rakamlar. **Emoji kullanılmaz.** Avatar yalnızca onay veren kişide gösterilir.
+**Teknoloji:** `web/uygulama.py` (rotalar ve işlemler), `web/gorunum.py` (motor sonuçlarını sayfa verisine çevirir, hesap
+yapmaz), `web/sablonlar/` (Jinja), `web/statik/` (tek CSS ve küçük JS). Node ve derleme adımı yok. Durum değiştiren her
+işlem POST'tur; yetki yalnızca düğmeyi gizleyerek değil sunucuda da denetlenir.
 
-**Gezinme:** Linear tarzı kompakt sol menü (`st.navigation` + `st.page_link`); tıklamada sayfa yenilenmez. Ayrıntı
-görünümleri ayrı sayfalardır (fatura, sözleşme, tedarikçi). Kullanıcı (persona) sağ üstteki avatarlı menüden seçilir; adreste `?k=` ile
-taşınır. "Demoyu sıfırla" aynı menünün altında, onay penceresiyle. Üstteki arama kutusu tedarikçi, fatura / sözleşme no, sözleşme maddesi, bulgu, belge ve kişide arar.
+**Tasarım:** krem zemin, siyah yazı, sakin yüzeyler; öncelik bir bakışta anlaşılmak. Değerler `web/statik/stil.css` başındadır.
+- Zemin #FAF9F6, menü ve tablo başlığı #F1EEE9, kart #FFFFFF, çizgi #DEDBD6, yazı #111111. 4 px köşe; gölge ve renk geçişi yok.
+- Yazı Inter: sayfa başlığı 40 px / 400, bölüm başlığı 24 px / 600, gövde 16 px, tablo 14 px. 14 px'ten küçük yazı yalnızca menü sayaçlarında.
+- **Bölüm kuralı:** sayfalar `bolum` makrosuyla kurulur: siyah üst çizgi, koyu başlık (varsa sayısıyla), ne olduğunu söyleyen tek
+  cümle, sonra içerik. Bölüm adı üstteki sayfa çubuğuna kendiliğinden eklenir.
+- Birincil düğme siyah doludur ve bir ekranda yalnızca sıradaki iş için kullanılır; diğer düğmeler çerçevelidir.
+- Durumlar renkli zeminli etiketle yazılır: kırmızı kritik, turuncu uyarı, mavi beklemede, yeşil uyumlu / tamam, gri nötr.
+  #0007CB yalnızca yapay zekâ çıktılarının etiketindedir.
+- Tıklanabilir tablo satırının tamamı bağlantıdır ve sağında ok vardır; alt çizgi yok. **Emoji kullanılmaz.**
+
+**Gezinme:** iki sabit öğe kaydırırken hep görünür.
+- **Sol menü (nerede olduğum):** Genel bakış; Fatura akışı (1 Kontrol, 2 Soru, 3 Karar, 4 Tamam); Sözleşme akışı (1 Son tarihler,
+  2 Yenileme); Kayıtlar (Faturalar, Sözleşmeler, Tedarikçiler, Takvim, İlişki haritası). Adımların yanında fatura sayısı ve
+  sırası kullanıcıda olanlar ("2 sizde") yazar. Altta kullanıcı menüsü ve "Demoyu sıfırla" (onay penceresiyle).
+- **Sayfa çubuğu (sayfanın neresindeyim):** sayfanın adı ve bölümleri; içinde bulunulan bölüm işaretlenir, tıklayınca oraya gider.
+
+Her fatura tek adımdadır: belirsiz alanı varsa kontrol, cevaplanmamış sorusu varsa soru, kararı yoksa karar, kararı
+verildiyse tamam. Kullanıcı çerezde tutulur, adrese `?k=AA` eklenerek de seçilir. Dar ekranda sol menü "Menü" düğmesiyle açılır.
 
 Sayfalar:
 
-1. **Genel bakış:** üstte sözleşme istatistikleri, altında yan yana üç tespit kartı (riskler, yaklaşan tarihler, yükümlülükler), en altta tam genişlikte sözleşme tablosu.
-2. **Faturalar:** durum gruplarına ayrılmış tablo; **Yeni kontrol** düğmesi ve yanında ne işe yaradığını anlatan "?" yalnızca burada ve fatura ayrıntısında.
-3. **Fatura ayrıntısı:** tutar şeridi; miktar / fiyat / SLA bulguları ayrı satırlarda, birleşik ve hedef bazlı SLA birlikte; yapay zekâ açıklaması; kodla hesap dökümü; belgeler (tıklanınca orijinali); çıkarılan alanlar (belirsizler sarı, onay düğmesiyle); takip ajanı; Muhasebe kararı.
+1. **Genel bakış:** dört sayı; sizi bekleyen işler (sıralı, her biri işin yapılacağı yere götürür); bulunan farklar; fesih bildirimi tarihleri; yükümlülükler; okunan belgeler (tedarikçiye göre kapalı liste). Belgelerin önizlemesi hiçbir listede gösterilmez, yalnızca belgeye tıklanınca açılır.
+2. **Faturalar:** bulundukları adıma göre gruplanmış tablo, her satırda sıradaki iş; `?adim=karar` gibi tek adım gösterilebilir; **Yeni kontrol** düğmesi ve yanında ne işe yaradığını anlatan "?" yalnızca burada ve fatura ayrıntısında.
+3. **Fatura ayrıntısı:** adım çubuğu ve sıradaki iş; tutarlar; sonra işin sırasıyla bölümler: bulgular (yapay zekâ açıklamasıyla), iş sahibine soru (takip ajanı), karar, sözleşme uyarıları, hesap dökümü, belgeler, okunan alanlar (belirsizler işaretli, onay düğmesiyle).
 4. **Sözleşmeler / sözleşme ayrıntısı:** kurallar alt alta tablo (madde, konu, kural, değer, kaynak, güven, durum); çakışan maddeler yan yana; sözleşme belgeleri.
 5. **Tedarikçiler / tedarikçi ayrıntısı:** temsilci ve iletişim, sözleşme ve fatura, bulgular, SLA (kısa açıklamasıyla) ve 6 aylık geçmiş, kritik tarihler, yükümlülükler, belgeler.
-6. **Kritik tarihler:** acil fesih kartı (kırmızı, kalan gün) ve tüm sözleşmeler; 30 gün ve altı kırmızı, 90 gün ve altı turuncu.
+6. **Son tarihler:** acil sözleşme için "kaçarsa ne olur / ne yapmalı" ve bütün sözleşmeler; 30 gün ve altı kırmızı, 90 gün ve altı turuncu.
 7. **Takvim** ve **İlişki haritası** (proje → tedarikçi → sözleşme → belgeler).
 8. **Yenileme önerisi:** 6 aylık geçmiş grafiği/tablosu + önerilen madde (taslak etiketiyle) + Satın Alma kararı.
 9. **Onayınız gerekenler** (iş sahibi): mobil tarzı soru kartı ve tek dokunuşla açık karar.
@@ -303,7 +319,7 @@ Demo internet bağlantısı olmadan da gösterilebilir: LLM çağrılarının ç
 
 1. **Genel bakış** (Ahmet Aksoy, Muhasebe): 5 sözleşme, 35.685 TL fark yakalandı, en yakın son tarih 4 gün; sağda tespitler.
 2. **NetOrbit faturası:** 22.425 TL net fark (15.000 miktar + 7.425 SLA); belgeye tıklanınca orijinal PDF ve ondan çıkarılan alanlar.
-3. **Parlak Tesis:** ajan belirsiz 3 vardiyayı sorar → *Gönder* → sağ üstten Zeynep Arslan → onaylar → kalan fark 4.200 TL.
+3. **Parlak Tesis:** ajan belirsiz 3 vardiyayı sorar → *Gönder* → sol alttan Zeynep Arslan → onaylar → kalan fark 4.200 TL.
 4. **Kalkan Koruma:** fiyat cetveli; hafta sonu nöbeti yanlış satırdan faturalanmış, 6.300 TL.
 5. **Muhasebe kararı:** düzeltme faturası iste.
 6. **Kritik tarihler** (Kerem Yalçın): "NetOrbit fesih bildirimine 4 gün kaldı", 30 ↔ 60 gün çakışması → yenileme maddesi önerisi.
@@ -314,7 +330,7 @@ Kapsam dışı:
 
 - RAG / vektör veritabanı (bir vakanın belgeleri bağlama sığar)
 - Gerçek e-posta, WhatsApp, ERP veya e-Fatura entegrasyonu (uygulama içinde simüle edilir)
-- Kullanıcı girişi / yetkilendirme (kişi seçimi sağ üstten)
+- Kullanıcı girişi / yetkilendirme (kişi seçimi sol alttan)
 - Çoklu dil, sesli cevap, ikinci (Next.js) arayüz
 
 Yol haritası (hackathon sonrası):

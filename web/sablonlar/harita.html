@@ -1,0 +1,8 @@
+{% extends "_taban.html" %}
+{% block baslik %}İlişki haritası{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>İlişki haritası</h1><p>Hangi proje hangi tedarikçiyle çalışıyor, hangi sözleşme ve belgelere dayanıyor. {{ projeler|length }} proje, {{ belge_sayisi }} belge.</p></div></div>
+{% for x in projeler %}{% call m.bolum("proje-" ~ loop.index, x.p.ad, x.p.aciklama ~ ". Ekip: " ~ x.ekip ~ ".", x.satirlar|length) %}
+<div class="kart kaydir"><table><thead><tr><th>Tedarikçi</th><th>Sözleşme</th><th>Belgeler</th><th>Durum</th></tr></thead><tbody>
+{% for s in x.satirlar %}<tr><td class="ad"><a href="/tedarikci/{{ s.kod }}">{{ s.f.tedarikci }} <span class="git">&rarr;</span></a><small>{{ s.f.hizmet }}</small></td><td class="tekparca"><a href="/sozlesme/{{ s.kod }}">{{ s.f.sozlesme_no }} <span class="git">&rarr;</span></a></td><td>{% for i, b in s.belgeler|sirali %}<a href="/belge/{{ s.kod }}/{{ i }}" class="chip" style="margin:0 6px 6px 0">{{ b.ad }}</a>{% endfor %}</td><td class="tekparca">{{ m.durum(s.durum) }}</td></tr>{% endfor %}</tbody></table></div>{% endcall %}{% endfor %}
+{% endblock %}

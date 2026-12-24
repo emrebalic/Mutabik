@@ -1,0 +1,8 @@
+{% extends "_taban.html" %}
+{% block baslik %}Arama{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>{% if q %}“{{ q }}” için {{ toplam }} sonuç{% else %}Arama{% endif %}</h1><p>Tedarikçi, fatura no, sözleşme maddesi, belge veya kişi adıyla arayın.</p></div></div>
+<form class="arama-kutusu" action="/arama" role="search"><input type="search" name="q" value="{{ q }}" aria-label="Aranacak kelime"{{ " autofocus" if not q }}><button class="dugme dolu">Ara</button></form>
+{% for x in gruplar %}{% call m.bolum("grup-" ~ loop.index, x.ad, "", x.satirlar|length, x.ad.split(",")[0].split(" ")[-1]|bas) %}<div class="kart">{% for ad, aciklama, etiket, adres in x.satirlar %}<{{ "a" if adres else "div" }} class="sonuc"{% if adres %} href="{{ adres }}"{% endif %}><b>{{ ad }}</b><span>{{ aciklama }}</span><span class="grafit tekparca">{{ etiket }}{% if adres %} &rarr;{% endif %}</span></{{ "a" if adres else "div" }}>{% endfor %}</div>{% endcall %}
+{% else %}{% if q %}<p class="not">Tedarikçi adı (Kalkan), fatura no (NB-2026-1187), madde (fesih) veya belge türü (fiyat cetveli) deneyin.</p>{% endif %}{% endfor %}
+{% endblock %}

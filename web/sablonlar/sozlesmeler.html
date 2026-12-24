@@ -1,0 +1,9 @@
+{% extends "_taban.html" %}
+{% block baslik %}Sözleşmeler{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>Sözleşmeler</h1><p>{{ satirlar|length }} hizmet sözleşmesi. Satıra tıklayınca kuralları ve belgeleri açılır.</p></div></div>
+<div class="kart kaydir" style="margin-top:32px"><table><thead><tr><th>Sözleşme</th><th>Tedarikçi</th><th>Bitiş</th><th>Fesih bildirimine</th><th>Kurallar</th><th>Durum</th><th></th></tr></thead><tbody>
+{% for x in satirlar %}{% set k = x.s.kritik %}<tr data-git="/sozlesme/{{ x.kod }}"><td class="ad"><a href="/sozlesme/{{ x.kod }}">{{ x.ad }}</a><small>{{ x.f.sozlesme_no }}</small></td><td>{{ x.f.tedarikci }}<small>{{ x.proje }}</small></td><td class="tekparca">{{ x.s.sure.bitis|tarih if x.s.sure }}</td><td>{% if k %}<span class="durum {{ k|ton }}">{{ k.kalan_gun }} gün</span><small style="margin-top:4px">{{ k.son_bildirim|tarih }}</small>{% endif %}</td><td>{{ x.kural }} kural<small>{{ x.ekler or "ek yok" }}{% if x.cakisma %}, {{ x.cakisma }} çakışma{% endif %}</small></td><td class="tekparca">{{ m.durum(x.durum) }}</td>{{ m.git() }}</tr>{% endfor %}
+</tbody></table></div>
+<p class="not">Fesih bildirimi, sözleşmenin kendiliğinden uzamaması için yapılması gereken bildirimdir.</p>
+{% endblock %}

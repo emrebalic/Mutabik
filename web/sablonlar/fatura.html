@@ -1,0 +1,58 @@
+{% extends "_taban.html" %}
+{% block baslik %}{{ f.tedarikci }} faturası{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>{{ f.tedarikci }}</h1><p>{{ donem_adi(vaka) }} faturası, {{ f.fatura_no }}. {{ f.hizmet }}, {{ PROJELER[f.proje].ad }}. İş sahibi {{ KISILER[f.sorumlu].ad }}.</p></div>
+<div class="dugmeler"><a class="dugme cerceve" href="/sozlesme/{{ kod }}">Sözleşme</a><a class="dugme cerceve" href="/tedarikci/{{ kod }}">Tedarikçi</a></div></div>
+<ol class="ilerleme" aria-label="Faturanın adımları">{% for x in adimlar %}<li class="{{ x.durum }}"{% if x.durum == "simdi" %} aria-current="step"{% endif %}><b>{{ loop.index }}. {{ x.ad }}</b>{{ {"bitti": "Tamamlandı", "simdi": "Şu an burada", "sirada": "Sırada"}[x.durum] }}</li>{% endfor %}</ol>
+{% if sirada.kimde %}<div class="siradaki"><p><b>Sıradaki iş: {{ sirada.metin }}.</b> <span class="grafit">{{ "Sıra sizde." if kisi.kod in sirada.kimde else "Sıra: " ~ sirada.kisiler() ~ "." }}</span></p>{% if kisi.kod in sirada.kimde %}<a class="dugme dolu" href="{{ sirada.adres.replace('/fatura/' ~ kod, '') }}">Bu işe git</a>{% endif %}</div>{% endif %}
+<dl class="sayilar">
+  {{ m.sayi("Faturada yazan", s.faturalanan_brut|tl, "KDV dahil") }}
+  {{ m.sayi("Olması gereken", s.dogru_brut|tl, "KDV dahil") }}
+  {% if s.fark_net > 0 %}{{ m.sayi("Fazla faturalanan", s.fark_brut|tl, s.fark_net|tl ~ " net + KDV", true) }}{% else %}{{ m.sayi("Fark", "Yok", "sözleşmeyle uyumlu") }}{% endif %}
+  {{ m.sayi("Ödeme vadesi", vade|tarih, "fatura tarihinden " ~ f.vade_gun ~ " gün") }}
+</dl>
+{% call m.bolum("bulgular", "Bulgular", "Faturada sözleşmeye uymayan kalemler ve nedenleri." if bulgular else "Fatura sözleşmeyle uyumlu, fark bulunmadı.", bulgular|length) %}
+{% for b in bulgular %}<article class="kart dolgu bulgu"><div class="ust-satir"><h3>{{ b.baslik }}</h3><span>{{ b.tutar|tl if b.tutar is not none }}</span></div>
+<p>{{ b.kisa }}</p>{% if b.dip %}<p class="t-14 grafit">{{ b.dip }}</p>{% endif %}
+<div class="yz-not"><span class="durum yz">Yapay zekâ açıklaması</span><p>{{ b.yz }}</p></div>
+<p class="t-14 grafit" style="margin-top:12px">Kaynak: {{ b.kaynak }}{% if b.durum %} · {{ b.durum.metin }}{% endif %}</p></article>{% endfor %}
+{% if uyumlar %}<div class="kart dolgu"><h3 style="margin-bottom:12px">Uyumlu bulunanlar</h3><ul class="liste">{% for a, b in uyumlar %}<li><span>{{ a }}</span><span class="durum ok">{{ b }}</span></li>{% endfor %}</ul></div>{% endif %}
+{% endcall %}
+{% call m.bolum("soru", "İş sahibine soru", "Kanıtı eksik kalemleri takip ajanı iş sahibine sorar: " ~ takip.sahip.ad ~ ", " ~ takip.sahip.unvan ~ ".", none, "Soru", m.durum(takip.durum)) %}
+<div class="kart dolgu yigin">
+{% if not takip.mesajlar and not takip.sorulmamis %}<p>Bu faturada sorulacak bir şey yok.</p>{% endif %}
+{% if takip.sorulmamis and kontrol_yetkili %}<form method="post" action="/fatura/{{ kod }}/taslak"><button class="dugme cerceve" data-bekle="Ajan soruyu yazıyor…">Soru taslağı hazırlat</button></form>{% endif %}
+{% for x in takip.mesajlar %}{% if x.durum == "taslak" %}
+<form method="post" action="/fatura/{{ kod }}/mesaj/{{ x.id }}/gonder" class="yigin">
+<label>Yapay zekânın yazdığı soru. Göndermeden önce düzenleyebilirsiniz.<textarea name="soru" rows="4" required{{ " readonly" if not kontrol_yetkili }}>{{ x.soru }}</textarea></label>
+<p class="t-14 grafit">Kaynak: {% for k in x.kaynaklar %}{{ k|madde }}{{ " · " if not loop.last }}{% endfor %}</p>
+<button class="dugme dolu" data-bekle="Gönderiliyor…"{{ " disabled" if not kontrol_yetkili }}>{{ x.alici_rol }} kişisine gönder</button></form>
+{% else %}<div class="ikili"><div><h3>Soru</h3><p>{{ x.soru }}</p></div><div><h3>Cevap</h3>{% if x.durum == "gonderildi" %}<p>{{ x.alici_rol }} henüz cevaplamadı.</p><p class="t-14 grafit">Denemek için sol alttan kullanıcıyı {{ takip.sahip.ad }} yapın.</p>{% else %}<p>{{ x.cevaplayan or "İş sahibi" }}: {{ x.cevap }}</p>{% if x.sonuc %}<p class="t-14 grafit" style="margin-top:8px">{{ x.sonuc }}</p>{% endif %}{% endif %}</div></div>{% endif %}{% endfor %}
+{% if d.ajan_kaydi %}<details class="ac"><summary>Ajanın yaptığı adımlar {{ m.ok() }}</summary><ul class="liste" style="margin-top:12px">{% for a in d.ajan_kaydi %}<li style="display:block;overflow-wrap:anywhere"><span class="grafit">{{ a.zaman }}, {{ a.tur }}</span><br>{{ a.metin[:300] }}</li>{% endfor %}</ul></details>{% endif %}
+</div>{% endcall %}
+{% set onay = d.muhasebe_onayi %}
+{% call m.bolum("karar", "Karar", "Fatura kararını Muhasebe verir: " ~ onayci.ad ~ ".", none, none, m.durum({"metin": "Karar verildi", "ton": "ok"}) if onay else m.durum({"metin": "Karar bekliyor", "ton": "uyari"})) %}
+<div class="kart dolgu yigin">
+{% if onay %}<h3>{{ onay.karar }}</h3><p class="t-14 grafit">{{ onay.zaman }}{% if onay.not_ %}, {{ onay.not_ }}{% endif %}</p>
+{% if muhasebe_mi and onay.geri_alinabilir %}<form method="post" action="/fatura/{{ kod }}/karar"><button class="dugme cerceve" name="karar" value="geri">Kararı geri al</button></form>{% endif %}
+{% else %}
+<p>{% if s.fark_net > 0 %}Öneri: {{ vaka.tedarikci }} firmasından KDV dahil <b>{{ s.dogru_brut|tl }}</b> tutarında düzeltme faturası isteyin.{% else %}Öneri: fatura sözleşmeyle uyumlu, onaylayın.{% endif %}</p>
+{% if bekleyen_kanit %}<p><span class="durum uyari">Önce cevabı bekleyin: {{ s.belirsiz_bedel|tl }} tutarındaki kalem iş sahibinin onayında.</span></p>{% endif %}
+<form method="post" action="/fatura/{{ kod }}/karar" class="dugmeler">{% if s.fark_net > 0 %}<button class="dugme {{ 'dolu' if sirada.adim == 'karar' else 'cerceve' }}" name="karar" value="duzeltme"{{ " disabled" if not muhasebe_mi }}>Düzeltme faturası iste</button>{% endif %}<button class="dugme {{ 'cerceve' if s.fark_net > 0 or sirada.adim != 'karar' else 'dolu' }}" name="karar" value="onay"{{ " disabled" if not muhasebe_mi }}>{{ "Olduğu gibi onayla" if s.fark_net > 0 else "Onayla ve ERP'ye gönder" }}</button></form>
+{% if not muhasebe_mi %}<p class="t-14 grafit">Bu kararı yalnızca {{ onayci.ad }} verebilir. Denemek için sol alttan kullanıcıyı değiştirin.</p>{% endif %}
+{% if talep %}<details class="ac"><summary>Tedarikçiye gidecek metni oku {{ m.ok() }}</summary><p class="mektup t-14">{{ talep }}</p></details>{% endif %}{% endif %}
+</div>{% endcall %}
+{% if uzama is not none or cakismalar %}{% call m.bolum("uyarilar", "Sözleşme uyarıları", "Bu faturanın sözleşmesinde dikkat edilmesi gerekenler.", none, "Uyarılar") %}
+<div class="kart dolgu"><ul class="liste">
+{% if uzama is not none %}<li><span><span class="durum kritik">Fesih bildirimine {{ s.kritik.kalan_gun }} gün</span><br><span style="display:inline-block;margin-top:6px">Son gün {{ s.kritik.son_bildirim|uzun_tarih }}. Kaçarsa {{ s.kritik.otomatik_yenileme_ay }} ay uzar, yaklaşık {{ uzama|tl }}.</span></span><a class="dugme cerceve" href="/kritik-tarihler">Son tarihleri aç</a></li>{% endif %}
+{% for c in cakismalar %}<li><span><span class="durum uyari">{{ c.baslik }}</span><br><span style="display:inline-block;margin-top:6px">{% for t in c.detay.taraflar %}{{ t.deger }}{{ " ↔ " if not loop.last }}{% endfor %}. Geçerli olan: {{ c.detay.get("gecerli") or "karar bekliyor" }}.</span></span><a class="dugme cerceve" href="/sozlesme/{{ kod }}#cakisma">Yan yana gör</a></li>{% endfor %}
+</ul></div>{% endcall %}{% endif %}
+{% call m.bolum("hesap", "Hesap dökümü", "Olması gereken tutar nasıl bulundu. Bütün rakamları kod hesaplar, yapay zekâ hesap yapmaz.", none, "Hesap") %}
+<div class="kart dolgu"><ul class="liste">{% for a, t in hesap %}<li><span>{{ a }}</span><span class="tekparca">{{ t }}</span></li>{% endfor %}<li class="toplam"><span>Ödenmesi gereken, KDV dahil</span><span class="tekparca">{{ toplam }} TL</span></li></ul></div>{% endcall %}
+{% call m.bolum("belgeler", "Belgeler", "Bu fatura için okunan belgeler. Satıra tıklayınca orijinali açılır.", belgeler|length, none, '<a class="dugme cerceve" href="/yeni-kontrol/'|safe ~ kod ~ '">Belge ekle</a>'|safe) %}{{ m.belgeler(kod, belgeler|sirali) }}{% endcall %}
+{% call m.bolum("alanlar", "Belgelerden okunan alanlar", "Yapay zekânın çıkardığı her değer, kaynağı ve güven puanı. 0,80 altı insan onayına gider.", alanlar|length, "Okunan alanlar") %}
+{% if belirsizler %}<div class="kart dolgu"><h3>{{ belirsizler|length }} alan onay bekliyor</h3><p class="t-14 grafit">Belgeyle karşılaştırın, doğruysa onaylayın. Onaylanana kadar hesaba girmez.</p><ul class="liste" style="margin-top:16px">
+{% for x in belirsizler %}<li style="align-items:center"><span>{{ x.etiket }}<br><span class="grafit">{{ x.kaynak }}, güven {{ x.guven }}</span></span><form method="post" action="/fatura/{{ kod }}/alan"><input type="hidden" name="liste" value="{{ x.liste }}"><input type="hidden" name="sira" value="{{ x.sira }}"><button class="dugme cerceve"{{ " disabled" if not kontrol_yetkili }}>Onayla</button></form></li>{% endfor %}</ul></div>{% endif %}
+<div class="kart kaydir"><table><thead><tr><th>Tür</th><th>Alan</th><th>Değer</th><th>Kaynak</th><th class="sag">Güven</th><th>Durum</th></tr></thead><tbody>
+{% for x in alanlar %}<tr{% if x.belirsiz %} class="belirsiz"{% endif %}><td class="grafit">{{ x.grup }}</td><td>{{ x.ne }}</td><td>{{ x.deger }}</td><td class="grafit">{{ x.kaynak }}</td><td class="sag">{{ x.guven }}</td><td><span class="durum {{ 'uyari' if x.belirsiz else 'ok' }}">{{ x.durum }}</span></td></tr>{% endfor %}</tbody></table></div>{% endcall %}
+{% endblock %}

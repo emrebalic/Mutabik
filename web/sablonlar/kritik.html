@@ -1,0 +1,20 @@
+{% extends "_taban.html" %}
+{% block baslik %}Son tarihler{% endblock %}
+{% block icerik %}
+<div class="bas"><div><h1>Son tarihler</h1><p>Fesih bildirimi bu günlere kadar yapılmazsa sözleşme aynı şartlarla kendiliğinden uzar.</p></div></div>
+{% for x in acil %}
+{% call m.bolum("acil-" ~ loop.index, x.f.tedarikci ~ ": " ~ x.k.kalan_gun ~ " gün kaldı", "Fesih bildirimi en geç " ~ x.k.son_bildirim|uzun_tarih ~ " günü yapılmalı.", none, x.f.tedarikci.split()[0], m.durum({"metin": "Acil", "ton": "kritik"})) %}
+<div class="ikili bitisik"><div class="kart dolgu"><h3 style="margin-bottom:12px">Kaçarsa ne olur</h3><ul class="liste">
+<li><span>Sözleşme</span><span>{{ x.k.otomatik_yenileme_ay }} ay aynı şartlarla uzar</span></li><li><span>Taahhüt</span><span>yaklaşık {{ x.tutar|tl }}</span></li>
+{% if x.s.sla and x.s.sla_indirimi %}<li><span>Performans</span><span>SLA {{ x.s.sla.birlesik_oran|yuzde }}, hedef {{ x.sla_hedef|yuzde }}</span></li>{% endif %}
+{% if x.cakisma %}<li><span>Dikkat</span><span>{{ x.cakisma.detay["gecerli_kaynak"] }} süreyi {{ x.cakisma.detay["gecerli"] }} yaptı</span></li>{% endif %}</ul></div>
+<div class="kart dolgu yigin"><h3>Ne yapmalı</h3>
+{% if x.d.yenileme_karari %}<p><span class="durum ok">Karar verildi</span></p><p>{{ x.d.yenileme_karari.karar }}</p><p class="t-14 grafit">{{ x.d.yenileme_karari.zaman }}</p>{% else %}<p>{{ "Koşullu fesih bildirimi gönderin ve SLA performansına göre yeniden pazarlık açın." if x.s.sla and x.s.sla_indirimi else "Karardan önce performansı ve fiyatları gözden geçirin." }}</p>{% endif %}
+<div class="dugmeler"><a class="dugme dolu" href="/yenileme/{{ x.kod }}">Yenileme kararına git</a><form method="post" action="/kritik-tarihler/{{ x.kod }}/bildirim"><button class="dugme cerceve"{{ " disabled" if not satinalma_mi }}>Bildirim taslağı hazırla</button></form></div>
+<p class="t-14 grafit">Kararı {{ satinalma.ad }} verir (Satın Alma).{% if not satinalma_mi %} Denemek için sol alttan kullanıcıyı değiştirin.{% endif %}</p></div></div>
+{% if x.d.bildirim_taslagi %}<div class="kart dolgu" id="taslak" style="margin-top:12px"><h3>Fesih bildirimi taslağı</h3><p class="mektup">{{ x.d.bildirim_taslagi }}</p></div>{% endif %}
+{% endcall %}{% endfor %}
+{% call m.bolum("hepsi", "Bütün sözleşmeler", "Kalan güne göre sıralı. 30 gün ve altı kırmızı, 90 gün ve altı turuncu.", tarihler|length) %}
+<div class="kart kaydir"><table><thead><tr><th>Tedarikçi</th><th>Kalan</th><th>Son bildirim günü</th><th>Sözleşme bitişi</th><th>Kaçarsa</th><th></th></tr></thead><tbody>
+{% for t in tarihler %}<tr data-git="/sozlesme/{{ t.kod }}"><td class="ad"><a href="/sozlesme/{{ t.kod }}">{{ t.ted }}</a></td><td><span class="durum {{ t.ton }}">{{ t.k.kalan_gun }} gün</span></td><td>{{ t.k.son_bildirim|uzun_tarih }}</td><td>{{ t.k.bitis|uzun_tarih }}</td><td class="grafit">{{ t.k.otomatik_yenileme_ay ~ " ay uzar, yaklaşık " ~ t.uzama|tl if t.k.otomatik_yenileme_ay else "Uzamaz" }}</td>{{ m.git() }}</tr>{% endfor %}</tbody></table></div>{% endcall %}
+{% endblock %}

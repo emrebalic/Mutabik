@@ -1,0 +1,21 @@
+{% extends "_taban.html" %}
+{% block baslik %}{{ f.tedarikci }} sözleşmesi{% endblock %}
+{% block icerik %}
+{% set sure = s.sure %}{% set k = s.kritik %}
+<div class="bas"><div><h1>{{ f.sozlesme_adi|bas }}</h1><p>{{ f.tedarikci_unvan }}, {{ f.sozlesme_no }}. {{ PROJELER[f.proje].ad }}, iş sahibi {{ KISILER[f.sorumlu].ad }}.</p></div>
+<div class="dugmeler"><a class="dugme cerceve" href="/fatura/{{ kod }}">{{ donem_adi(d.vaka) }} faturası</a><a class="dugme cerceve" href="/tedarikci/{{ kod }}">Tedarikçi</a></div></div>
+<dl class="sayilar">
+  {{ m.sayi("Fesih bildirimine", k.kalan_gun ~ " gün" if k else "Yok", "son gün " ~ k.son_bildirim|tarih if k else "", ton == "kritik") }}
+  {{ m.sayi("Bitiş", sure.bitis|tarih if sure else "yok", "başlangıç " ~ sure.baslangic|tarih if sure and sure.baslangic else "") }}
+  {{ m.sayi("Kendiliğinden uzama", sure.otomatik_yenileme_ay ~ " ay" if sure and sure.otomatik_yenileme_ay else "Yok", "bildirim " ~ sure.fesih_ihbar_gun ~ " gün önce" if sure else "") }}
+</dl>
+{% if cakismalar %}{% call m.bolum("cakisma", "Çelişen maddeler", "Aynı konuda iki belge farklı şey söylüyor. Geçerli olan işaretli.", cakismalar|length) %}{% for c in cakismalar %}{{ m.cakisma(c, k.son_bildirim if k) }}{% endfor %}{% endcall %}{% endif %}
+{% call m.bolum("kurallar", "Sözleşme kuralları", "Yapay zekânın belgelerden okuduğu kurallar ve dayandıkları maddeler.", kurallar|length, "Kurallar") %}
+{% set sek = [("Tümü", kurallar|length, "")] %}{% for x in gruplar %}{% set _ = sek.append((x, kurallar|selectattr("grup", "equalto", x)|list|length, x)) %}{% endfor %}
+{{ m.sekmeler(sek, "Konuya göre süz", "t-kural") }}
+<div class="kart kaydir"><table id="t-kural"><thead><tr><th>Madde</th><th>Kural</th><th>Değer</th><th>Kaynak</th><th class="sag">Güven</th><th>Durum</th></tr></thead><tbody>
+{% for x in kurallar %}<tr data-grup="{{ x.grup }}" class="{{ 'gecersiz' if x.gecersiz else 'belirsiz' if x.belirsiz }}"><td><span class="chip">{{ x.madde }}</span></td><td>{{ x.ne }}</td><td style="font-weight:500"{% if x.gecersiz %} class="ustu"{% endif %}>{{ x.deger }}</td><td class="grafit">{{ x.kaynak }}</td><td class="sag">{{ x.guven }}</td><td>{{ m.durum(x.durum) }}</td></tr>{% endfor %}</tbody></table></div>
+{% if not d.vaka.sla_kurallari %}<p class="not">Bu sözleşmede yanıt veya çözüm süresi taahhüdü (SLA maddesi) yok. Fatura yalnızca miktar ve fiyat açısından kontrol edilir.</p>{% endif %}{% endcall %}
+{% set bl = belgeler|sirali|selectattr("1.sozlesme_belgesi")|list %}
+{% call m.bolum("belgeler", "Sözleşme belgeleri", "Satıra tıklayınca orijinali açılır.", bl|length, "Belgeler") %}{{ m.belgeler(kod, bl) }}{% endcall %}
+{% endblock %}
